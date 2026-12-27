@@ -14,7 +14,7 @@ URL = f"http://127.0.0.1:{srv.server_port}/index.html"
 
 # 札と問題の文字が枠の内側にあり、隣の行と重ならず、画面の外に出ていないか
 FIT = """() => { const bad = [];
- for (const box of document.querySelectorAll('.card,#q')) { const b = box.getBoundingClientRect(), edge = box.id ? 0 : parseFloat(getComputedStyle(box).borderTopWidth);
+ for (const box of document.querySelectorAll('.card,#q,#full')) { if (!box.getClientRects().length) continue; const b = box.getBoundingClientRect(), edge = box.id ? 0 : parseFloat(getComputedStyle(box).borderTopWidth);
   if (b.left < 0 || b.right > innerWidth || b.top < 0 || b.bottom > innerHeight) bad.push('画面の外 ' + box.textContent);
   for (const e of box.querySelectorAll('span,rt')) { const r = e.getBoundingClientRect();
    if (r.left < b.left + edge - .5 || r.right > b.right - edge + .5 || r.top < b.top + edge - .5 || r.bottom > b.bottom - edge + .5) bad.push('枠の外 ' + e.textContent); }
@@ -29,18 +29,19 @@ with sync_playwright() as pw:
         pg = ctx.new_page(); errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "favicon" not in m.location.get("url", "") else None)
-        pg.clock.install()
         def look(tag):
             assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), (name, tag)
-            over = pg.evaluate("[...document.querySelectorAll('main *,#sheet *')].filter(e => e.getClientRects().length && !e.closest('svg,.card,#q') && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1 || (e.matches('button') && e.scrollWidth > e.clientWidth + 1))).map(e => e.outerHTML.slice(0, 90))")
+            over = pg.evaluate("[...document.querySelectorAll('main *')].filter(e => e.getClientRects().length && !e.closest('svg,.card,#q,#full') && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1 || (e.matches('button') && e.scrollWidth > e.clientWidth + 1))).map(e => e.outerHTML.slice(0, 90))")
             assert not over, (name, tag, over)
             if OUT: pg.screenshot(path=f"{OUT}/{name}_{tag}.png")
         def tap(ok):
             q = pg.evaluate("game.queue[0][0]"); sel = f'.card[data-n="{q}"]' if ok else f'.card:not([data-n="{q}"]) >> nth=0'
-            assert pg.locator(".card").count() == 6; pg.click(sel); assert pg.is_hidden("#sheet"); return q
-        def sheet(ok):
-            pg.clock.run_for(1300); assert pg.is_visible("#sheet") and ("取れた" in pg.inner_text("#mark")) == ok
-            r = pg.locator("#sheet").bounding_box(); assert r["y"] >= 0, (name, r)
+            assert pg.locator(".card").count() == 6; pg.click(sel); return q
+        def answer(ok, q):
+            """取ると答えの画面だけになり、正しい歌が出る"""
+            assert pg.is_visible("#answer") and pg.is_hidden("#play") and pg.inner_text("#mark") == ("正解" if ok else "お手つき")
+            assert pg.inner_text("#by").startswith(f"{q}番 ")
+            assert pg.evaluate("q => document.querySelector('#full').textContent === lines(POEMS[q - 1][1]).replace(/<[^>]+>/g, '')", q)
 
         pg.goto(URL); look("home")
         for mode in ("simo", "kami"):  # 100首すべてを、札と問題の両方で表示する
@@ -52,22 +53,23 @@ with sync_playwright() as pw:
                 if i == 0: look(mode)
             pg.evaluate("show('home')")
         for i in range(100):  # 答えの表示
-            pg.evaluate("i => answer(POEMS[i], true)", i); r = pg.locator("#sheet").bounding_box(); assert r["y"] >= 0, (name, i, r); look("sheet") if i == 75 else None
-            assert pg.evaluate("document.querySelector('#sheet').scrollWidth <= innerWidth"), (name, i)
+            pg.evaluate("i => answer(POEMS[i], true)", i); bad = pg.evaluate(FIT); assert not bad, (name, bad)
+            assert pg.evaluate("document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth"), (name, i)
+            if i == 75: look("answer")
 
         # 範囲を選び、2首間違えて最後まで遊ぶ
         pg.reload(); pg.click('[data-g="0"]'); assert pg.is_disabled("#start")
         pg.click('[data-g="all"]'); assert "100首" in pg.inner_text("#start"); pg.click('[data-g="all"]')
         pg.click('[data-g="2"]'); pg.click('[data-m="kami"]'); pg.click("#start"); assert pg.inner_text("#count") == "1 / 10"
-        missed = [tap(False)]; look("wrong"); sheet(False); look("wrong_sheet"); pg.click("#next")
-        missed.append(tap(False)); sheet(False); pg.click("#next")
-        for i in range(8): assert pg.inner_text("#count") == f"{i + 3} / 10"; assert 21 <= tap(True) <= 30; sheet(True); pg.click("#next")
+        missed = [tap(False)]; answer(False, missed[0]); look("wrong"); pg.click("#next")
+        missed.append(tap(False)); answer(False, missed[1]); pg.click("#next")
+        for i in range(8): assert pg.inner_text("#count") == f"{i + 3} / 10"; q = tap(True); assert 21 <= q <= 30; answer(True, q); pg.click("#next")
         assert pg.inner_text("#count") == "もう一度 あと2首"
-        assert tap(True) == missed[0]; sheet(True); pg.click("#next"); assert tap(True) == missed[1]; sheet(True); assert pg.inner_text("#next") == "おわり"; pg.click("#next")
+        assert tap(True) == missed[0]; answer(True, missed[0]); pg.click("#next"); assert tap(True) == missed[1]; answer(True, missed[1]); assert pg.inner_text("#next") == "おわり"; pg.click("#next")
         assert "8首を1回で" in pg.inner_text("#score") and pg.locator("#list li").count() == 2; look("end")
         pg.click("#again"); assert pg.inner_text("#count") == "1 / 10"
-        # 取った直後に戻っても、答えの画面があとから出ない
-        tap(True); assert pg.evaluate("appBack()") is True; pg.clock.run_for(2000); assert pg.is_visible("#home") and pg.is_hidden("#sheet")
+        # 答えの画面から戻る
+        tap(True); assert pg.evaluate("appBack()") is True; assert pg.is_visible("#home") and pg.is_hidden("#answer")
         assert pg.evaluate("appBack()") is False
         assert not errs, (name, errs)
         print(name, "OK"); ctx.close()

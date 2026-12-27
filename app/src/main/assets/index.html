@@ -41,18 +41,15 @@ rt{font-family:sans-serif;font-weight:500;font-size:.5em;line-height:1.1}
 .v span:nth-child(2){margin-top:.7em}.v span:nth-child(3){margin-top:1.4em}
 #q{justify-self:center;background:var(--paper);border-radius:6px;height:calc(var(--f)*10.2);min-width:calc(var(--f)*7.4);padding:0 .8em;display:grid;place-items:center;box-shadow:0 3px 0 #a9ad80;margin-bottom:12px}
 #cards{display:grid;grid-template:repeat(2,calc(var(--f)*9.7))/repeat(3,minmax(0,1fr));gap:8px;align-content:center}
-.card{background:var(--paper);border:calc(var(--f)*.2) solid var(--heri);border-radius:6px;display:grid;place-items:center;padding:0;box-shadow:0 3px 0 var(--deep);transition:transform .35s ease-in,opacity .35s}
+.card{background:var(--paper);border:calc(var(--f)*.2) solid var(--heri);border-radius:6px;display:grid;place-items:center;padding:0;box-shadow:0 3px 0 var(--deep)}
 .card .v{font-size:calc(var(--f)*1.08);line-height:1.45}.card .v span{margin-top:0}
-.card.good{outline:5px solid var(--red);outline-offset:1px;z-index:1}
-.card.bad{opacity:.4}
-.taken .card.fly{transform:translate(70vw,-30vh) rotate(38deg);opacity:0}
-.done .card{pointer-events:none}
 @media(min-aspect-ratio:1/1){#play{--f:min(3.1vw,(100vh - 90px)/20.4);max-width:none;grid-template:52px minmax(0,1fr)/calc(var(--f)*9.4) calc(var(--f)*19.6);justify-content:center;column-gap:24px}#play header{grid-column:1/3}#q{align-self:center}}
 
-#sheet{position:fixed;inset:auto 0 0;background:var(--paper);border-top:12px solid var(--heri);padding:14px 18px 18px;display:grid;gap:8px;justify-items:center;text-align:center;animation:up .22s ease-out;box-shadow:0 -8px 24px #12342a55;z-index:3;max-height:100%;overflow-y:auto}
-@keyframes up{from{transform:translateY(100%)}}
-#sheet h2{font-size:22px}#sheet h2.no{color:var(--red)}
-.full{font-size:clamp(19px,5.6vw,30px);line-height:1.95}.full span{display:inline-block;margin:0 .3em}
+/* 答えの画面。歌は縦書き5行で、残りの文字とボタンが収まる大きさにする */
+#answer{--f:min(7.4vw,(100vh - 270px)/11.4,46px);min-height:100%;max-width:640px;margin:auto;padding:12px 16px;display:grid;gap:10px;place-content:center;justify-items:center;text-align:center}
+#mark{font-size:clamp(30px,9vw,44px);line-height:1.2;color:var(--heri)}#mark.no{color:var(--red)}
+#full{background:var(--paper);border-radius:6px;box-shadow:0 3px 0 #a9ad80;height:calc(var(--f)*11.4);min-width:calc(var(--f)*10.4);display:grid;place-items:center}
+#full .v span:nth-child(4){margin-top:2.1em}#full .v span:nth-child(5){margin-top:2.8em}
 .yomi{font-size:16px;line-height:1.6}.yomi span{display:inline-block;margin:0 .3em}.by{font-size:15px}
 #next{min-width:220px;margin-top:4px}
 
@@ -87,7 +84,7 @@ rt{font-family:sans-serif;font-weight:500;font-size:.5em;line-height:1.1}
  <header><button id="back" aria-label="最初の画面にもどる"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M17 4L8 13l9 9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><p id="ask"></p><p id="count"></p></header>
  <div id="q"></div><div id="cards"></div>
 </main>
-<section id="sheet" role="status" hidden><h2 id="mark"></h2><p class="poem full" id="full"></p><p class="yomi" id="yomi"></p><p class="by" id="by"></p><button class="go" id="next"></button></section>
+<main id="answer" hidden><h1 id="mark" role="status"></h1><div id="full"></div><p class="yomi" id="yomi"></p><p class="by" id="by"></p><button class="go" id="next"></button></main>
 
 <main id="end" hidden><svg viewBox="0 0 128 118" aria-hidden="true"><use href="#mouse"/></svg><h1 id="score"></h1>
  <div id="missed"><h2>もう一度おぼえたい歌</h2><ul id="list"></ul></div>
@@ -101,12 +98,10 @@ const ruby = s => s.replace(/\{([^|]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>
 const kana = s => s.replace(/\{[^|]+\|([^}]+)\}/g, '$1');
 const lines = a => a.map(s => `<span>${ruby(s)}</span>`).join('');
 const kami = p => p[1].slice(0, 3), simo = p => p[1].slice(3);
-let mode = 'simo', groups = [0], game, timer;
+let mode = 'simo', groups = [0], game;
 
 function show(id) {
-  clearTimeout(timer);
-  for (const k of ['home', 'play', 'end']) $(k).hidden = k !== id;
-  $('sheet').hidden = true;
+  for (const k of ['home', 'play', 'answer', 'end']) $(k).hidden = k !== id;
   scrollTo(0, 0);
 }
 
@@ -129,32 +124,28 @@ $('groups').onclick = e => {
 $('ver').textContent = window.Android ? 'v' + Android.getVersion() : '';
 
 // 札を取る ---
-function start() { game = newGame(POEMS, groups); show('play'); draw(); }
+function start() { game = newGame(POEMS, groups); draw(); }
 function draw() {
   const q = game.queue[0], [ask, ans] = mode === 'simo' ? [kami, simo] : [simo, kami], again = game.asked === game.total;
-  $('sheet').hidden = true;
+  show('play');
   $('ask').textContent = (mode === 'simo' ? '下の句' : '上の句') + 'はどれ?';
   $('count').textContent = again ? `もう一度 あと${game.queue.length}首` : `${game.asked + 1} / ${game.total}`;
   $('q').innerHTML = `<div class="poem v">${lines(ask(q))}</div>`;
-  $('cards').className = '';
   $('cards').innerHTML = game.cards.map((c, i) => `<button class="card" data-c="${i}" data-n="${c[0]}"><div class="poem v">${lines(ans(c).map(kana))}</div></button>`).join('');
 }
 $('cards').onclick = e => {
-  const b = e.target.closest('.card'); if (!b || $('cards').classList.contains('done')) return;
-  const q = game.queue[0], right = document.querySelector(`.card[data-n="${q[0]}"]`), ok = take(game, game.cards[+b.dataset.c]);
-  $('cards').classList.add('done');
-  if (ok) { b.classList.add('fly'); b.offsetWidth; $('cards').classList.add('taken'); }
-  else { b.classList.add('bad'); right.classList.add('good'); }
-  timer = setTimeout(() => answer(q, ok), ok ? 350 : 1200);
+  const b = e.target.closest('.card'); if (!b) return;
+  const q = game.queue[0];
+  answer(q, take(game, game.cards[+b.dataset.c]));
 };
 function answer(q, ok) {
-  $('mark').textContent = ok ? '取れた!' : 'おしい! 正しい歌はこれ';
+  $('mark').textContent = ok ? '正解' : 'お手つき';
   $('mark').className = ok ? '' : 'no';
-  $('full').innerHTML = lines(kami(q)) + '<br>' + lines(simo(q));
+  $('full').innerHTML = `<div class="poem v">${lines(q[1])}</div>`;
   $('yomi').innerHTML = 'よみ: ' + q[2].split(' ').map(s => `<span>${s}</span>`).join('');
   $('by').textContent = `${q[0]}番 ${q[3]}(${q[4]})`;
   $('next').textContent = game.queue.length ? 'つぎへ' : 'おわり';
-  $('sheet').hidden = false;
+  show('answer');
 }
 $('next').onclick = () => game.queue.length ? draw() : finish();
 $('back').onclick = () => show('home');
