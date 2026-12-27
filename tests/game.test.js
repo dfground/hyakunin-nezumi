@@ -22,6 +22,14 @@ for (const [n, ku, yomi, name, nameYomi] of POEMS) {
 }
 for (const part of [[0, 3], [3, 5]]) assert.strictEqual(new Set(POEMS.map(p => kana(p[1].slice(...part).join('')))).size, 100);
 
+// 解説 ---
+const { NOTES } = require('../app/src/main/assets/notes.js');
+assert.strictEqual(new Set(NOTES).size, 100);
+for (const t of NOTES) {
+  assert.doesNotMatch(t.replace(/\{[一-龥]+\|[ぁ-ん]+\}/g, ''), /[一-龥々{}|]/, t); // 漢字には必ずふりがな
+  assert.ok(t.replace(/\{([^|]+)\|[^}]+\}/g, '$1').length <= 64, t);
+}
+
 // 出題と採点 ---
 for (const groups of [[0], [9], [2, 5], [...Array(10).keys()]]) {
   const g = newGame(POEMS, groups), seen = [];
