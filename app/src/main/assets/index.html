@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>ひゃくにんねずみ</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light;--tatami:#d3d8a4;--weave:#c8ce95;--heri:#1f4d3a;--deep:#12342a;--paper:#fffdf4;--ink:#23211c;--red:#c8372b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:500 16px/1.5 sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;background:var(--tatami) repeating-linear-gradient(0deg,#0000 0 3px,var(--weave) 3px 4px)}
+button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:4px solid var(--red);outline-offset:2px}
+h1,h2,p,ul{margin:0}ul{padding:0;list-style:none}h1,h2{font-weight:800}
+rt{font-family:sans-serif;font-weight:500;font-size:.5em;line-height:1.1}
+[hidden]{display:none!important}
+.poem{font-family:"Noto Serif CJK JP","Noto Serif JP",serif;font-weight:600}
+.go{background:var(--red);color:#fff;font-weight:800;font-size:19px;min-height:54px;padding:0 28px;border-radius:10px;box-shadow:0 4px 0 #8c2018}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #8c2018}
+.go:disabled{background:#8d8f78;box-shadow:none}
+.go.sub{background:var(--paper);color:var(--ink);box-shadow:0 4px 0 #a9ad80}
+
+#home{max-width:640px;margin:auto;padding:16px 16px 28px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 128px;align-items:end;gap:8px}
+.hero h1{font-size:clamp(30px,9vw,46px);line-height:1.15}
+.hero svg{width:128px;display:block}
+.box{background:var(--paper);border-radius:10px;border-top:10px solid var(--heri);padding:12px 14px 16px;margin-top:14px}
+.box h2{font-size:18px}
+.pick{display:grid;gap:10px;margin-top:10px}
+.pick button{background:#eef0d6;border:3px solid #0000;border-radius:10px;min-height:58px;padding:4px 10px;font-weight:700;font-size:17px;line-height:1.7}
+.pick [aria-pressed=true]{background:var(--heri);color:#fff}
+#groups{grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}#groups button{min-height:50px;padding:0 4px}
+#start{width:100%;margin-top:18px}
+#ver{text-align:right;font-size:14px;margin-top:10px}
+
+/* 文字の大きさ --f は、問題1つと札2段が画面に収まるように決める */
+#play{--f:min(5.3vw,(100vh - 96px)/30.5);height:100%;display:grid;grid-template:52px auto minmax(0,1fr)/minmax(0,1fr);max-width:calc(var(--f)*21);margin:auto;padding:0 10px 10px}
+#play header{display:flex;align-items:center;gap:10px}
+#back{background:none;width:48px;height:48px;margin-left:-8px;display:grid;place-items:center}
+#ask{flex:1;font-weight:800;font-size:17px}#count{font-weight:800;font-size:17px;white-space:nowrap}
+.v{writing-mode:vertical-rl;font-size:var(--f);line-height:1.62;white-space:nowrap;text-align:start}
+.v span{display:block}
+.v span:nth-child(2){margin-top:.7em}.v span:nth-child(3){margin-top:1.4em}
+#q{justify-self:center;background:var(--paper);border-radius:6px;height:calc(var(--f)*10.2);min-width:calc(var(--f)*7.4);padding:0 .8em;display:grid;place-items:center;box-shadow:0 3px 0 #a9ad80;margin-bottom:12px}
+#cards{display:grid;grid-template:repeat(2,calc(var(--f)*9.7))/repeat(3,minmax(0,1fr));gap:8px;align-content:center}
+.card{background:var(--paper);border:calc(var(--f)*.2) solid var(--heri);border-radius:6px;display:grid;place-items:center;padding:0;box-shadow:0 3px 0 var(--deep)}
+.card .v{font-size:calc(var(--f)*1.08);line-height:1.45}.card .v span{margin-top:0}
+@media(min-aspect-ratio:1/1){#play{--f:min(3.1vw,(100vh - 90px)/20.4);max-width:none;grid-template:52px minmax(0,1fr)/calc(var(--f)*9.4) calc(var(--f)*19.6);justify-content:center;column-gap:24px}#play header{grid-column:1/3}#q{align-self:center}}
+
+/* 答えの画面。歌は縦書き5行で、残りの文字とボタンが収まる大きさにする */
+#answer{--f:min(7.4vw,(100vh - 270px)/11.4,46px);min-height:100%;max-width:640px;margin:auto;padding:12px 16px;display:grid;gap:10px;place-content:center;justify-items:center;text-align:center}
+#mark{font-size:clamp(30px,9vw,44px);line-height:1.2;color:var(--heri)}#mark.no{color:var(--red)}
+#full{background:var(--paper);border-radius:6px;box-shadow:0 3px 0 #a9ad80;height:calc(var(--f)*11.4);min-width:calc(var(--f)*10.4);display:grid;place-items:center}
+#full .v span:nth-child(4){margin-top:2.1em}#full .v span:nth-child(5){margin-top:2.8em}
+.yomi{font-size:16px;line-height:1.6}.yomi span{display:inline-block;margin:0 .3em}.by{font-size:15px}
+#next{min-width:220px;margin-top:4px}
+
+#end{max-width:640px;margin:auto;padding:28px 16px;display:grid;gap:14px}
+#end h1{font-size:clamp(24px,7vw,36px);line-height:1.35;text-align:center}#end svg{width:150px;justify-self:center}
+#list li{background:var(--paper);border-left:10px solid var(--heri);border-radius:6px;padding:8px 12px;margin-top:8px}
+#list .poem{font-size:18px;line-height:1.95}#list .poem span{display:inline-block;margin-right:.5em}
+.btns{display:grid;gap:14px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mouse" viewBox="0 0 128 118">
+<path d="M24 100C4 104 0 82 12 74" fill="none" stroke="#b5562a" stroke-width="5" stroke-linecap="round"/>
+<path d="M26 114C16 78 36 56 64 56C92 56 112 78 102 114Z" fill="#1f4d3a"/><path d="M64 60L50 84L64 114L78 84Z" fill="#fffdf4"/><path d="M64 60L56 86M64 60L72 86" stroke="#c8372b" stroke-width="3"/>
+<circle cx="38" cy="32" r="13" fill="#b5562a"/><circle cx="38" cy="33" r="8" fill="#f7b79a"/><circle cx="90" cy="32" r="13" fill="#b5562a"/><circle cx="90" cy="33" r="8" fill="#f7b79a"/>
+<path d="M36 48C36 28 48 24 64 24C80 24 92 28 92 48C92 62 78 70 64 70C50 70 36 62 36 48Z" fill="#d97a3c"/>
+<path d="M52 27C50 8 58 2 72 4C80 8 78 18 77 27Z" fill="#23211c"/>
+<circle cx="53" cy="46" r="4" fill="#23211c"/><circle cx="75" cy="46" r="4" fill="#23211c"/><circle cx="54" cy="45" r="1.300" fill="#fff"/><circle cx="76" cy="45" r="1.300" fill="#fff"/>
+<circle cx="64" cy="55" r="3.500" fill="#7a2f18"/><path d="M58 60q6 5 12 0" fill="none" stroke="#7a2f18" stroke-width="2" stroke-linecap="round"/>
+<path d="M44 55L30 52M44 59L31 62M84 55L98 52M84 59L97 62" stroke="#7a2f18" stroke-width="1.500"/>
+<g transform="rotate(10 102 88)"><rect x="90" y="72" width="24" height="32" rx="2" fill="#fffdf4" stroke="#1f4d3a" stroke-width="3"/><path d="M108 78v18M102 78v13M96 78v20" stroke="#23211c" stroke-width="2"/></g><circle cx="90" cy="92" r="6" fill="#d97a3c"/></symbol></svg>
+
+<main id="home">
+ <div class="hero"><h1>ひゃくにん<br>ねずみ</h1><svg viewBox="0 0 128 118" role="img" aria-label="札を持ったねずみ"><use href="#mouse"/></svg></div>
+ <section class="box"><h2>どちらを取る?</h2><div class="pick" id="modes">
+  <button data-m="simo"><ruby>上<rt>かみ</rt></ruby>の<ruby>句<rt>く</rt></ruby>を<ruby>見<rt>み</rt></ruby>て、<ruby>下<rt>しも</rt></ruby>の<ruby>句<rt>く</rt></ruby>を<ruby>取<rt>と</rt></ruby>る</button>
+  <button data-m="kami"><ruby>下<rt>しも</rt></ruby>の<ruby>句<rt>く</rt></ruby>を<ruby>見<rt>み</rt></ruby>て、<ruby>上<rt>かみ</rt></ruby>の<ruby>句<rt>く</rt></ruby>を<ruby>取<rt>と</rt></ruby>る</button></div></section>
+ <section class="box"><h2>どの歌を出す?</h2><div class="pick" id="groups"></div></section>
+ <button class="go" id="start"></button><p id="ver"></p>
+</main>
+
+<main id="play" hidden>
+ <header><button id="back" aria-label="最初の画面にもどる"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M17 4L8 13l9 9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><p id="ask"></p><p id="count"></p></header>
+ <div id="q"></div><div id="cards"></div>
+</main>
+<main id="answer" hidden><h1 id="mark" role="status"></h1><div id="full"></div><p class="yomi" id="yomi"></p><p class="by" id="by"></p><button class="go" id="next"></button></main>
+
+<main id="end" hidden><svg viewBox="0 0 128 118" aria-hidden="true"><use href="#mouse"/></svg><h1 id="score"></h1>
+ <div id="missed"><h2>もう一度おぼえたい歌</h2><ul id="list"></ul></div>
+ <div class="btns"><button class="go" id="again">同じ歌でもう一回</button><button class="go sub" id="top">最初の画面にもどる</button></div>
+</main>
+
+<script src="poems.js"></script><script src="game.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const ruby = s => s.replace(/\{([^|]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
+const kana = s => s.replace(/\{[^|]+\|([^}]+)\}/g, '$1');
+const lines = a => a.map(s => `<span>${ruby(s)}</span>`).join('');
+const kami = p => p[1].slice(0, 3), simo = p => p[1].slice(3);
+let mode = 'simo', groups = [0], game;
+
+function show(id) {
+  for (const k of ['home', 'play', 'answer', 'end']) $(k).hidden = k !== id;
+  scrollTo(0, 0);
+}
+
+// 最初の画面 ---
+$('groups').innerHTML = Array.from({ length: 10 }, (_, i) => `<button data-g="${i}">${i * 10 + 1}-${i * 10 + 10}</button>`).join('') + '<button data-g="all">ぜんぶ</button>';
+function drawHome() {
+  document.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+  document.querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === 'all' ? groups.length === 10 : groups.includes(+b.dataset.g)));
+  $('start').disabled = !groups.length;
+  $('start').textContent = groups.length ? `はじめる(${groups.length * 10}首)` : '歌をえらんでね';
+}
+$('modes').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { mode = b.dataset.m; drawHome(); } };
+$('groups').onclick = e => {
+  const b = e.target.closest('[data-g]'); if (!b) return;
+  const g = b.dataset.g;
+  if (g === 'all') groups = groups.length === 10 ? [] : [...Array(10).keys()];
+  else groups = groups.includes(+g) ? groups.filter(x => x !== +g) : [...groups, +g];
+  drawHome();
+};
+$('ver').textContent = window.Android ? 'v' + Android.getVersion() : '';
+
+// 札を取る ---
+function start() { game = newGame(POEMS, groups); draw(); }
+function draw() {
+  const q = game.queue[0], [ask, ans] = mode === 'simo' ? [kami, simo] : [simo, kami], again = game.asked === game.total;
+  show('play');
+  $('ask').textContent = (mode === 'simo' ? '下の句' : '上の句') + 'はどれ?';
+  $('count').textContent = again ? `もう一度 あと${game.queue.length}首` : `${game.asked + 1} / ${game.total}`;
+  $('q').innerHTML = `<div class="poem v">${lines(ask(q))}</div>`;
+  $('cards').innerHTML = game.cards.map((c, i) => `<button class="card" data-c="${i}" data-n="${c[0]}"><div class="poem v">${lines(ans(c).map(kana))}</div></button>`).join('');
+}
+$('cards').onclick = e => {
+  const b = e.target.closest('.card'); if (!b) return;
+  const q = game.queue[0];
+  answer(q, take(game, game.cards[+b.dataset.c]));
+};
+function answer(q, ok) {
+  $('mark').textContent = ok ? '正解' : 'お手つき';
+  $('mark').className = ok ? '' : 'no';
+  $('full').innerHTML = `<div class="poem v">${lines(q[1])}</div>`;
+  $('yomi').innerHTML = 'よみ: ' + q[2].split(' ').map(s => `<span>${s}</span>`).join('');
+  $('by').textContent = `${q[0]}番 ${q[3]}(${q[4]})`;
+  $('next').textContent = game.queue.length ? 'つぎへ' : 'おわり';
+  show('answer');
+}
+$('next').onclick = () => game.queue.length ? draw() : finish();
+$('back').onclick = () => show('home');
+
+// 結果 ---
+function finish() {
+  const n = game.total - game.missed.length;
+  $('score').innerHTML = game.missed.length ? `${game.total}首のうち、<br>${n}首を1回で取れた!` : `${game.total}首ぜんぶ、<br>1回で取れた!`;
+  $('missed').hidden = !game.missed.length;
+  $('list').innerHTML = game.missed.map(p => `<li><p class="poem">${lines(p[1])}</p><p class="by">${p[0]}番 ${p[3]}</p></li>`).join('');
+  show('end');
+}
+$('start').onclick = $('again').onclick = start;
+$('top').onclick = () => show('home');
+window.appBack = () => { if (!$('home').hidden) return false; show('home'); return true; };
+drawHome();
+</script>
+</body></html>
