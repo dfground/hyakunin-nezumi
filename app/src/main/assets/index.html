@@ -35,6 +35,7 @@ rt{font-family:sans-serif;font-weight:500;font-size:.5em;line-height:1.1}
 #play{--f:min(5.3vw,(100vh - 96px)/30.5);height:100%;display:grid;grid-template:52px auto minmax(0,1fr)/minmax(0,1fr);max-width:calc(var(--f)*21);margin:auto;padding:0 10px 10px}
 #play header{display:flex;align-items:center;gap:10px}
 #back{background:none;width:48px;height:48px;margin-left:-8px;display:grid;place-items:center}
+#snd{background:none;width:48px;height:48px;display:grid;place-items:center;flex:none}#snd[aria-pressed=false] .on,#snd[aria-pressed=true] .off{display:none}
 #ask{flex:1;font-weight:800;font-size:17px}#count{font-weight:800;font-size:17px;white-space:nowrap}
 .v{writing-mode:vertical-rl;font-size:var(--f);line-height:1.62;white-space:nowrap;text-align:start}
 .v span{display:block}
@@ -45,13 +46,33 @@ rt{font-family:sans-serif;font-weight:500;font-size:.5em;line-height:1.1}
 .card .v{font-size:calc(var(--f)*1.08);line-height:1.45}.card .v span{margin-top:0}
 @media(min-aspect-ratio:1/1){#play{--f:min(3.1vw,(100vh - 90px)/20.4);max-width:none;grid-template:52px minmax(0,1fr)/calc(var(--f)*9.4) calc(var(--f)*19.6);justify-content:center;column-gap:24px}#play header{grid-column:1/3}#q{align-self:center}}
 
-/* 答えの画面。歌は縦書き5行で、残りの文字とボタンが収まる大きさにする */
-#answer{--f:min(7.4vw,(100vh - 270px)/11.4,46px);min-height:100%;max-width:640px;margin:auto;padding:12px 16px;display:grid;gap:10px;place-content:center;justify-items:center;text-align:center}
-#mark{font-size:clamp(30px,9vw,44px);line-height:1.2;color:var(--heri)}#mark.no{color:var(--red)}
-#full{background:var(--paper);border-radius:6px;box-shadow:0 3px 0 #a9ad80;height:calc(var(--f)*11.4);min-width:calc(var(--f)*10.4);display:grid;place-items:center}
-#full .v span:nth-child(4){margin-top:2.1em}#full .v span:nth-child(5){margin-top:2.8em}
-.yomi{font-size:16px;line-height:1.6}.yomi span{display:inline-block;margin:0 .3em}.by{font-size:15px}
-#next{min-width:220px;margin-top:4px}
+/* 答えの画面。歌の大きさ --f は、ねずみ、解説、ボタンが一緒に収まるように決める */
+#answer{--f:clamp(15px,min(7vw,(100vh - 440px)/10.6),40px);min-height:100%;max-width:640px;margin:auto;padding:8px 14px 12px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr);place-content:center;justify-items:center;text-align:center;overflow:clip}
+#react{display:flex;align-items:end;gap:14px}
+#mark{font-size:clamp(30px,9vw,44px);line-height:1.2;color:var(--heri);padding-bottom:14px}#mark.no{color:var(--red)}
+#full{background:var(--paper);border-radius:6px;box-shadow:0 3px 0 #a9ad80;height:calc(var(--f)*10.6);min-width:calc(var(--f)*10.2);display:grid;place-items:center}
+#full .v span:nth-child(2){margin-top:.5em}#full .v span:nth-child(3){margin-top:1em}#full .v span:nth-child(4){margin-top:1.5em}#full .v span:nth-child(5){margin-top:2em}
+#note{background:var(--paper);border-left:10px solid var(--heri);border-radius:6px;padding:4px 12px 8px;font-size:17px;line-height:1.85;text-align:left;width:100%;max-width:560px}
+.yomi{font-size:13px;line-height:1.5}.yomi span{display:inline-block;margin:0 .25em}.by{font-size:13px;line-height:1.5}
+#next{min-width:220px}
+@media(min-aspect-ratio:1/1){#answer{--f:clamp(15px,min(3.6vw,(100vh - 60px)/11),52px);max-width:1200px;grid-template-columns:auto minmax(0,440px);column-gap:32px}#full{grid-row:1/6}}
+
+/* ねずみの動き。どれも1回だけ動いて止まる */
+#act{position:relative;width:104px;height:96px;flex:none}
+#act>svg{width:104px;height:96px;display:block;transform-origin:50% 90%}
+#act i{position:absolute;left:46px;top:30px;width:13px;height:13px;border-radius:70% 0 70% 30%;background:#f0a0b0;opacity:0}
+#act b{position:absolute;left:38px;top:-12px;width:26px;height:34px;border-radius:3px;background:var(--paper);border:3px solid var(--heri);opacity:0}
+.hop>svg,.petals>svg{animation:hop 1.1s ease-out}.spin>svg{transform-origin:50% 60%;animation:spin 1.1s ease-in-out}.dance>svg{animation:dance 1.3s ease-in-out}
+.roll>svg{animation:roll 1.4s ease-in-out}.slip>svg{animation:slip 1.3s ease-out}.bonk>svg{animation:bonk 1.2s ease-out}
+.petals i{animation:petal 1.6s ease-out calc(var(--k)*.05s)}#act.bonk b{animation:fall 1.2s ease-in}
+@keyframes hop{0%{transform:scale(1.1,.8)}20%{transform:translateY(-34px) scale(.95,1.08)}42%{transform:scale(1.12,.84)}60%{transform:translateY(-20px)}78%{transform:scale(1.06,.92)}}
+@keyframes spin{0%{transform:translateY(0) rotate(0) scale(1.1,.85)}45%{transform:translateY(-26px) rotate(360deg) scale(1)}80%{transform:translateY(0) rotate(720deg) scale(1.08,.9)}to{transform:translateY(0) rotate(720deg) scale(1)}}
+@keyframes dance{0%,50%,to{transform:none}12%,62%{transform:translate(-16px,-8px) rotate(-16deg)}37%,87%{transform:translate(16px,-8px) rotate(16deg)}}
+@keyframes roll{0%{transform:translate(0,0) rotate(0)}15%{transform:translate(0,0) rotate(12deg)}40%,62%{transform:translate(8px,-34px) rotate(-96deg)}70%{transform:translate(8px,-34px) rotate(-84deg)}to{transform:translate(0,0) rotate(0)}}
+@keyframes slip{0%{transform:translateX(-90px)}45%{transform:translateX(24px) rotate(-26deg)}70%{transform:translateX(10px) rotate(12deg) scale(1.1,.85)}}
+@keyframes bonk{0%,30%{transform:none}38%{transform:scale(1.25,.6)}55%{transform:scale(.94,1.08)}70%{transform:rotate(-8deg)}85%{transform:rotate(7deg)}}
+@keyframes fall{0%{transform:translateY(-70px) rotate(-10deg);opacity:1}35%{transform:none;opacity:1}60%{transform:translate(38px,-22px) rotate(120deg);opacity:1}to{transform:translate(70px,86px) rotate(260deg);opacity:0}}
+@keyframes petal{0%{transform:none;opacity:0}15%{opacity:1}to{transform:translate(var(--x),var(--y)) rotate(400deg);opacity:0}}
 
 #end{max-width:640px;margin:auto;padding:28px 16px;display:grid;gap:14px}
 #end h1{font-size:clamp(24px,7vw,36px);line-height:1.35;text-align:center}#end svg{width:150px;justify-self:center}
@@ -60,16 +81,18 @@ rt{font-family:sans-serif;font-weight:500;font-size:.5em;line-height:1.1}
 .btns{display:grid;gap:14px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mouse" viewBox="0 0 128 118">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="body" viewBox="0 0 128 118">
 <path d="M24 100C4 104 0 82 12 74" fill="none" stroke="#b5562a" stroke-width="5" stroke-linecap="round"/>
 <path d="M26 114C16 78 36 56 64 56C92 56 112 78 102 114Z" fill="#1f4d3a"/><path d="M64 60L50 84L64 114L78 84Z" fill="#fffdf4"/><path d="M64 60L56 86M64 60L72 86" stroke="#c8372b" stroke-width="3"/>
 <circle cx="38" cy="32" r="13" fill="#b5562a"/><circle cx="38" cy="33" r="8" fill="#f7b79a"/><circle cx="90" cy="32" r="13" fill="#b5562a"/><circle cx="90" cy="33" r="8" fill="#f7b79a"/>
 <path d="M36 48C36 28 48 24 64 24C80 24 92 28 92 48C92 62 78 70 64 70C50 70 36 62 36 48Z" fill="#d97a3c"/>
 <path d="M52 27C50 8 58 2 72 4C80 8 78 18 77 27Z" fill="#23211c"/>
-<circle cx="53" cy="46" r="4" fill="#23211c"/><circle cx="75" cy="46" r="4" fill="#23211c"/><circle cx="54" cy="45" r="1.300" fill="#fff"/><circle cx="76" cy="45" r="1.300" fill="#fff"/>
-<circle cx="64" cy="55" r="3.500" fill="#7a2f18"/><path d="M58 60q6 5 12 0" fill="none" stroke="#7a2f18" stroke-width="2" stroke-linecap="round"/>
+<circle cx="64" cy="55" r="3.500" fill="#7a2f18"/>
 <path d="M44 55L30 52M44 59L31 62M84 55L98 52M84 59L97 62" stroke="#7a2f18" stroke-width="1.500"/>
-<g transform="rotate(10 102 88)"><rect x="90" y="72" width="24" height="32" rx="2" fill="#fffdf4" stroke="#1f4d3a" stroke-width="3"/><path d="M108 78v18M102 78v13M96 78v20" stroke="#23211c" stroke-width="2"/></g><circle cx="90" cy="92" r="6" fill="#d97a3c"/></symbol></svg>
+<g transform="rotate(10 102 88)"><rect x="90" y="72" width="24" height="32" rx="2" fill="#fffdf4" stroke="#1f4d3a" stroke-width="3"/><path d="M108 78v18M102 78v13M96 78v20" stroke="#23211c" stroke-width="2"/></g><circle cx="90" cy="92" r="6" fill="#d97a3c"/></symbol>
+<symbol id="mouse" viewBox="0 0 128 118"><use href="#body"/><circle cx="53" cy="46" r="4" fill="#23211c"/><circle cx="75" cy="46" r="4" fill="#23211c"/><circle cx="54" cy="45" r="1.300" fill="#fff"/><circle cx="76" cy="45" r="1.300" fill="#fff"/><path d="M58 60q6 5 12 0" fill="none" stroke="#7a2f18" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="happy" viewBox="0 0 128 118"><use href="#body"/><path d="M48 48q5-8 10 0M70 48q5-8 10 0" fill="none" stroke="#23211c" stroke-width="3" stroke-linecap="round"/><path d="M57 59q7 12 14 0Z" fill="#a3281e"/></symbol>
+<symbol id="dizzy" viewBox="0 0 128 118"><use href="#body"/><path d="M49 42l8 8M57 42l-8 8M71 42l8 8M79 42l-8 8" stroke="#23211c" stroke-width="3" stroke-linecap="round"/><ellipse cx="64" cy="62" rx="4" ry="3.500" fill="#a3281e"/></symbol></svg>
 
 <main id="home">
  <div class="hero"><h1>ひゃくにん<br>ねずみ</h1><svg viewBox="0 0 128 118" role="img" aria-label="札を持ったねずみ"><use href="#mouse"/></svg></div>
@@ -81,17 +104,18 @@ rt{font-family:sans-serif;font-weight:500;font-size:.5em;line-height:1.1}
 </main>
 
 <main id="play" hidden>
- <header><button id="back" aria-label="最初の画面にもどる"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M17 4L8 13l9 9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><p id="ask"></p><p id="count"></p></header>
+ <header><button id="back" aria-label="最初の画面にもどる"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M17 4L8 13l9 9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><p id="ask"></p><p id="count"></p><button id="snd" aria-label="音" aria-pressed="true"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11v6h4l6 5V6L8 11Z" fill="currentColor"/><path class="on" d="M18.500 10q3 4 0 8M22 7q5.500 7 0 14"/><path class="off" d="M19 11l6 6M25 11l-6 6"/></svg></button></header>
  <div id="q"></div><div id="cards"></div>
 </main>
-<main id="answer" hidden><h1 id="mark" role="status"></h1><div id="full"></div><p class="yomi" id="yomi"></p><p class="by" id="by"></p><button class="go" id="next"></button></main>
+<main id="answer" hidden><div id="react"><div id="act"></div><h1 id="mark" role="status"></h1></div><div id="full"></div><p id="note"></p>
+ <div><p class="yomi" id="yomi"></p><p class="by" id="by"></p></div><button class="go" id="next"></button></main>
 
-<main id="end" hidden><svg viewBox="0 0 128 118" aria-hidden="true"><use href="#mouse"/></svg><h1 id="score"></h1>
+<main id="end" hidden><svg viewBox="0 0 128 118" aria-hidden="true"><use href="#happy"/></svg><h1 id="score"></h1>
  <div id="missed"><h2>もう一度おぼえたい歌</h2><ul id="list"></ul></div>
  <div class="btns"><button class="go" id="again">同じ歌でもう一回</button><button class="go sub" id="top">最初の画面にもどる</button></div>
 </main>
 
-<script src="poems.js"></script><script src="game.js"></script>
+<script src="poems.js"></script><script src="notes.js"></script><script src="game.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ruby = s => s.replace(/\{([^|]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
@@ -138,13 +162,41 @@ $('cards').onclick = e => {
   const q = game.queue[0];
   answer(q, take(game, game.cards[+b.dataset.c]));
 };
+
+// ねずみの動きと音 ---
+const MOVES = { true: ['hop', 'spin', 'dance', 'petals'], false: ['roll', 'slip', 'bonk'] };
+let move, sound = true, audio;
+function react(ok) {
+  const m = MOVES[ok].filter(x => x !== move);
+  move = m[Math.floor(Math.random() * m.length)];
+  const petals = Array.from({ length: 14 }, (_, k) => { const a = k / 14 * 6.28; return `<i style="--k:${k % 5};--x:${Math.round(Math.cos(a) * 95)}px;--y:${Math.round(Math.sin(a) * 60 + 25)}px"></i>`; });
+  $('act').className = move;
+  $('act').innerHTML = `<svg viewBox="0 0 128 118" aria-hidden="true"><use href="#${ok ? 'happy' : 'dizzy'}"/></svg>` + (move === 'petals' ? petals.join('') : move === 'bonk' ? '<b></b>' : '');
+  if (sound) play(ok);
+}
+/** 正解は鼓の「ポポン」、お手つきは「ぽよん」 */
+function play(ok) {
+  audio = audio || new AudioContext();
+  audio.resume();
+  for (const [at, type, from, to, len, vol] of ok ? [[0, 'sine', 420, 230, .16, .5], [.17, 'sine', 560, 300, .4, .6]] : [[0, 'triangle', 300, 120, .22, .35], [.2, 'triangle', 150, 210, .25, .25]]) {
+    const t = audio.currentTime + .02 + at, o = audio.createOscillator(), g = audio.createGain();
+    o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len * .6);
+    g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
+  }
+}
+$('snd').onclick = () => { sound = !sound; $('snd').setAttribute('aria-pressed', sound); };
+
+// 答え ---
 function answer(q, ok) {
   $('mark').textContent = ok ? '正解' : 'お手つき';
   $('mark').className = ok ? '' : 'no';
   $('full').innerHTML = `<div class="poem v">${lines(q[1])}</div>`;
+  $('note').innerHTML = ruby(NOTES[q[0] - 1]);
   $('yomi').innerHTML = 'よみ: ' + q[2].split(' ').map(s => `<span>${s}</span>`).join('');
   $('by').textContent = `${q[0]}番 ${q[3]}(${q[4]})`;
   $('next').textContent = game.queue.length ? 'つぎへ' : 'おわり';
+  react(ok);
   show('answer');
 }
 $('next').onclick = () => game.queue.length ? draw() : finish();

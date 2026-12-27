@@ -41,6 +41,8 @@ with sync_playwright() as pw:
             """取ると答えの画面だけになり、正しい歌が出る"""
             assert pg.is_visible("#answer") and pg.is_hidden("#play") and pg.inner_text("#mark") == ("正解" if ok else "お手つき")
             assert pg.inner_text("#by").startswith(f"{q}番 ")
+            assert pg.evaluate("q => document.querySelector('#note').innerHTML === ruby(NOTES[q - 1])", q)
+            assert pg.locator(f"#act use[href='#{'happy' if ok else 'dizzy'}']").count() == 1
             assert pg.evaluate("q => document.querySelector('#full').textContent === lines(POEMS[q - 1][1]).replace(/<[^>]+>/g, '')", q)
 
         pg.goto(URL); look("home")
@@ -57,16 +59,24 @@ with sync_playwright() as pw:
             assert pg.evaluate("document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth"), (name, i)
             if i == 75: look("answer")
 
+        # ねずみは全部の動きが出て、同じ動きは続かない
+        for ok, n in (("true", 4), ("false", 3)):
+            seen = pg.evaluate("ok => Array.from({length: 80}, () => { answer(POEMS[0], ok); return $('act').className; })", ok == "true")
+            assert len(set(seen)) == n and all(a != b for a, b in zip(seen, seen[1:])), seen
+
         # 範囲を選び、2首間違えて最後まで遊ぶ
         pg.reload(); pg.click('[data-g="0"]'); assert pg.is_disabled("#start")
         pg.click('[data-g="all"]'); assert "100首" in pg.inner_text("#start"); pg.click('[data-g="all"]')
         pg.click('[data-g="2"]'); pg.click('[data-m="kami"]'); pg.click("#start"); assert pg.inner_text("#count") == "1 / 10"
+        pg.evaluate("() => { window.played = []; const org = play; play = ok => { played.push(ok); org(ok); }; }")
         missed = [tap(False)]; answer(False, missed[0]); look("wrong"); pg.click("#next")
-        missed.append(tap(False)); answer(False, missed[1]); pg.click("#next")
+        assert pg.evaluate("played") == [False]; pg.wait_for_function("audio.state === 'running'", timeout=5000); pg.click("#snd")  # 音を消す
+        missed.append(tap(False)); answer(False, missed[1]); assert pg.evaluate("played.length") == 1; pg.click("#next"); pg.click("#snd")
         for i in range(8): assert pg.inner_text("#count") == f"{i + 3} / 10"; q = tap(True); assert 21 <= q <= 30; answer(True, q); pg.click("#next")
         assert pg.inner_text("#count") == "もう一度 あと2首"
         assert tap(True) == missed[0]; answer(True, missed[0]); pg.click("#next"); assert tap(True) == missed[1]; answer(True, missed[1]); assert pg.inner_text("#next") == "おわり"; pg.click("#next")
         assert "8首を1回で" in pg.inner_text("#score") and pg.locator("#list li").count() == 2; look("end")
+        assert pg.evaluate("played.length") == 11
         pg.click("#again"); assert pg.inner_text("#count") == "1 / 10"
         # 答えの画面から戻る
         tap(True); assert pg.evaluate("appBack()") is True; assert pg.is_visible("#home") and pg.is_hidden("#answer")
