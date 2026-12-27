@@ -47,6 +47,7 @@ with sync_playwright() as pw:
             pg.evaluate("""m => { mode = m; groups = [...Array(10).keys()]; start(); }""", mode)
             for i in range(100):
                 pg.evaluate("i => { game.queue[0] = POEMS[i]; game.cards = Array.from({length: 6}, (_, k) => POEMS[(i + k) % 100]); draw(); }", i)
+                assert pg.evaluate("[...document.querySelectorAll('.card')].every(c => /^[ぁ-ん]+$/.test(c.textContent))"), (name, mode, i)  # 取る札はひらがなだけ
                 bad = pg.evaluate(FIT); assert not bad, (name, mode, bad)
                 if i == 0: look(mode)
             pg.evaluate("show('home')")

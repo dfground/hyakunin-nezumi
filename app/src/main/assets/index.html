@@ -42,7 +42,7 @@ rt{font-family:sans-serif;font-weight:500;font-size:.5em;line-height:1.1}
 #q{justify-self:center;background:var(--paper);border-radius:6px;height:calc(var(--f)*10.2);min-width:calc(var(--f)*7.4);padding:0 .8em;display:grid;place-items:center;box-shadow:0 3px 0 #a9ad80;margin-bottom:12px}
 #cards{display:grid;grid-template:repeat(2,calc(var(--f)*9.7))/repeat(3,minmax(0,1fr));gap:8px;align-content:center}
 .card{background:var(--paper);border:calc(var(--f)*.2) solid var(--heri);border-radius:6px;display:grid;place-items:center;padding:0;box-shadow:0 3px 0 var(--deep);transition:transform .35s ease-in,opacity .35s}
-.card .v span{margin-top:0}
+.card .v{font-size:calc(var(--f)*1.08);line-height:1.45}.card .v span{margin-top:0}
 .card.good{outline:5px solid var(--red);outline-offset:1px;z-index:1}
 .card.bad{opacity:.4}
 .taken .card.fly{transform:translate(70vw,-30vh) rotate(38deg);opacity:0}
@@ -98,6 +98,7 @@ rt{font-family:sans-serif;font-weight:500;font-size:.5em;line-height:1.1}
 <script>
 const $ = id => document.getElementById(id);
 const ruby = s => s.replace(/\{([^|]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
+const kana = s => s.replace(/\{[^|]+\|([^}]+)\}/g, '$1');
 const lines = a => a.map(s => `<span>${ruby(s)}</span>`).join('');
 const kami = p => p[1].slice(0, 3), simo = p => p[1].slice(3);
 let mode = 'simo', groups = [0], game, timer;
@@ -136,7 +137,7 @@ function draw() {
   $('count').textContent = again ? `もう一度 あと${game.queue.length}首` : `${game.asked + 1} / ${game.total}`;
   $('q').innerHTML = `<div class="poem v">${lines(ask(q))}</div>`;
   $('cards').className = '';
-  $('cards').innerHTML = game.cards.map((c, i) => `<button class="card" data-c="${i}" data-n="${c[0]}"><div class="poem v">${lines(ans(c))}</div></button>`).join('');
+  $('cards').innerHTML = game.cards.map((c, i) => `<button class="card" data-c="${i}" data-n="${c[0]}"><div class="poem v">${lines(ans(c).map(kana))}</div></button>`).join('');
 }
 $('cards').onclick = e => {
   const b = e.target.closest('.card'); if (!b || $('cards').classList.contains('done')) return;
